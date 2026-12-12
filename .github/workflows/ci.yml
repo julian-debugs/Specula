@@ -22,6 +22,19 @@ jobs:
     defaults:
       run:
         working-directory: api
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: specula
+          POSTGRES_PASSWORD: specula
+          POSTGRES_DB: specula_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U specula"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
@@ -37,3 +50,32 @@ jobs:
 
       - name: Test
         run: pytest
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://specula:specula@localhost:5432/specula_test
+
+  stack:
+    name: compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create a throwaway configuration
+        run: printf 'POSTGRES_PASSWORD=ci\nSPECULA_API_KEY=ci\n' > .env
+
+      - name: Build and start database and API
+        run: docker compose up --detach --build --wait db api
+
+      - name: Create and run a monitor
+        run: |
+          docker compose exec -T api python - <<'PY'
+          import httpx
+
+          client = httpx.Client(base_url="http://localhost:8000", headers={"X-API-Key": "ci"}, timeout=60)
+          monitor = client.post("/monitors", json={"topic": "python"}).raise_for_status().json()
+          print(client.post(f"/monitors/{monitor['id']}/run").raise_for_status().json())
+          PY
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
