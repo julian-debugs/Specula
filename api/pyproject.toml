@@ -1,6 +1,6 @@
 [project]
 name = "specula-api"
-version = "0.0.1"
+version = "0.1.0"
 description = "API of Specula, a self-hosted information monitor"
 requires-python = ">=3.11"
 dependencies = [
