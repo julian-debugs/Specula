@@ -34,11 +34,8 @@ def run_monitor(session: Session, monitor: Monitor, sources: list[Source]) -> Ru
 
     # Locking the monitor serialises concurrent runs, so inserts cannot collide
     session.execute(select(Monitor.id).where(Monitor.id == monitor_id).with_for_update()).one()
-    known = set(
-        session.execute(
-            select(Article.source, Article.external_id).where(Article.monitor_id == monitor_id)
-        ).tuples()
-    )
+    stored = select(Article.source, Article.external_id).where(Article.monitor_id == monitor_id)
+    known = {(row.source, row.external_id) for row in session.execute(stored)}
     new = [article for key, article in found.items() if key not in known]
     session.add_all(Article(monitor_id=monitor_id, **vars(article)) for article in new)
     session.commit()
