@@ -1,16 +1,11 @@
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI
 
-from app.security import require_api_key
+from app.routers import monitors
 
-app = FastAPI(title="Specula", version="0.0.1")
+app = FastAPI(title="Specula", version="0.1.0")
+app.include_router(monitors.router)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-# Placeholder for M1/M2: the endpoint is protected but not yet implemented.
-@app.get("/monitors", dependencies=[Depends(require_api_key)])
-def list_monitors() -> None:
-    raise HTTPException(501, "not implemented")

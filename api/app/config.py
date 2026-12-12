@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     ollama_chat_model: str = "qwen2.5:3b"
+    hn_api_url: str = "https://hn.algolia.com/api/v1"
+    hn_lookback_days: int = 7
+    hn_max_results: int = 30
 
 
 settings = Settings()
